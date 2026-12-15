@@ -1,0 +1,34 @@
+name: CI
+
+env:
+  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+on:
+  pull_request:
+    types: [assigned, opened, synchronize, reopened]
+
+  push:
+    branches:
+      - master
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        pharoversion: [ Pharo64-15, Pharo64-14, Pharo64-13, Pharo64-12 ]
+        include:
+          - pharoversion: Pharo64-15
+            allow-failure: true
+    name: ${{ matrix.pharoversion }}
+    runs-on: ubuntu-latest
+    continue-on-error: ${{ matrix.allow-failure == true }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hpi-swa/setup-smalltalkCI@v1
+        id: smalltalkci
+        with:
+          smalltalk-image: ${{ matrix.pharoversion }}
+      - run: smalltalkci -s ${{ steps.smalltalkci.outputs.smalltalk-image }}
+        shell: bash
+        timeout-minutes: 15
